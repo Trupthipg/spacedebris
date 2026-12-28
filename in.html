@@ -1,0 +1,610 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITAL // Multi-Spacecraft Network</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">ORBITAL<span>//</span></div>
+  <div class="subbrand">MISSION SIMULATION NETWORK</div>
+
+  <div class="navlabel">WORKSPACE</div>
+
+  <nav class="nav">
+    <button class="active" data-page="overview">◈ Overview</button>
+    <button data-page="simulation">▷ Simulation control</button>
+    <button data-page="risks">⚠ Risk assessment</button>
+    <button data-page="coordination">⇄ Coordination</button>
+    <button data-page="sensors">⌁ Sensor network</button>
+    <button data-page="objects">◎ Object explorer</button>
+    <button data-page="analytics">▥ Analytics & reports</button>
+    <button data-page="learn">ⓘ How it works</button>
+  </nav>
+
+  <div class="sidefoot">
+    EDUCATIONAL SYNTHETIC ENVIRONMENT<br>
+    BUILD 1.0.4 · LOCAL SESSION
+  </div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <div>
+    <div class="eyebrow">AUTONOMOUS ORBITAL INTELLIGENCE</div>
+    <h1 id="pageTitle">Mission overview</h1>
+  </div>
+
+  <div class="topright">
+    <span class="live" id="runStatus">SIMULATION PAUSED</span>
+    <button class="primary" id="quickStart">▷ Start simulation</button>
+  </div>
+</header>
+
+<div class="notice">
+  ⚠ SIMULATION ONLY — All objects, observations, risk scores and resource values are synthetic educational data. This is not a real-world spacecraft control system.
+</div>
+
+<!-- OVERVIEW PAGE -->
+<section class="page active" id="overview">
+
+<div class="grid stats">
+
+  <div class="card">
+    <div class="statlabel">TRACKED SPACECRAFT</div>
+    <div class="statnum cyan" id="satCount">4</div>
+    <div class="statfoot">Synthetic objects</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">SIMULATED DEBRIS</div>
+    <div class="statnum" id="debrisCount">12</div>
+    <div class="statfoot">Tracked & estimated</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">ACTIVE RADAR STATIONS</div>
+    <div class="statnum green" id="stationCount">3</div>
+    <div class="statfoot">Virtual sensor network</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">RISK ALERTS</div>
+    <div class="statnum orange" id="alertCount">0</div>
+    <div class="statfoot">Current close approaches</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">TRACKING CONFIDENCE</div>
+    <div class="statnum" id="confidence">--%</div>
+    <div class="statfoot">Fused estimate average</div>
+  </div>
+
+</div>
+
+<div class="grid two">
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Orbital environment · 3D view</h2>
+      <span class="pill">LIVE SCENE</span>
+    </div>
+
+    <div class="orbital">
+      <canvas id="space"></canvas>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#4de1f2"></i>Spacecraft</span>
+      <span><i class="dot" style="background:#ffad5c"></i>Debris</span>
+      <span><i class="dot" style="background:#4c91ff"></i>Earth</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Mission activity</h2>
+      <span class="small muted" id="eventCount">0 events</span>
+    </div>
+    <div class="activity" id="activity"></div>
+  </div>
+
+</div>
+
+<div class="grid two" style="margin-top:14px">
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Current collision alerts</h2>
+      <button data-goto="risks">View all →</button>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>OBJECT PAIR</th>
+            <th>RISK</th>
+            <th>SCORE</th>
+            <th>CONFIDENCE</th>
+          </tr>
+        </thead>
+        <tbody id="miniRisks"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Tracking confidence history</h2>
+      <span class="small muted">Fused estimate</span>
+    </div>
+    <div class="chartbox">
+      <canvas id="confidenceChart"></canvas>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- SIMULATION PAGE -->
+<section class="page" id="simulation">
+
+<div class="grid two">
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Simulation control center</h2>
+      <span class="pill" id="simPill">READY</span>
+    </div>
+
+    <p class="muted small">
+      Advance the synthetic orbital environment and watch observations, estimates and risk alerts update.
+    </p>
+
+    <div class="controlrow">
+      <button class="primary" id="start">▷ Start</button>
+      <button id="pause">Ⅱ Pause</button>
+      <button id="resume">▶ Resume</button>
+      <button class="danger" id="reset">↺ Reset</button>
+    </div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+    <label class="small muted">SIMULATION SPEED</label>
+
+    <div class="controlrow" style="margin:8px 0 18px">
+      <select id="speed" class="field">
+        <option value="1">1× Normal</option>
+        <option value="2">2× Fast</option>
+        <option value="4">4× Very fast</option>
+      </select>
+
+      <button id="newScenario">Generate new scenario</button>
+    </div>
+
+    <div class="controlrow">
+      <button id="addDebris">+ Add synthetic debris</button>
+      <button id="addSat">+ Add spacecraft</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Simulation telemetry</h2>
+      <span class="pill">SYNTHETIC</span>
+    </div>
+
+    <div class="detailgrid">
+
+      <div class="detail">
+        <small>Elapsed simulated time</small>
+        <b id="elapsed">00:00:00</b>
+      </div>
+
+      <div class="detail">
+        <small>Simulation ticks</small>
+        <b id="ticks">0</b>
+      </div>
+
+      <div class="detail">
+        <small>Estimated resource budget</small>
+        <b id="fuel">100.0 units</b>
+      </div>
+
+      <div class="detail">
+        <small>Unnecessary alerts avoided</small>
+        <b id="avoided">0</b>
+      </div>
+
+    </div>
+
+    <div class="chartbox" style="margin-top:14px">
+      <canvas id="riskChart"></canvas>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- RISK PAGE -->
+<section class="page" id="risks">
+
+<div class="card">
+  <div class="sectionhead">
+    <h2>Collision-risk assessment</h2>
+    <span class="small muted">Educational normalized score · not certified probability</span>
+  </div>
+
+  <div class="toolbar">
+    <select id="riskFilter">
+      <option value="all">All risk levels</option>
+      <option>Critical</option>
+      <option>High</option>
+      <option>Moderate</option>
+      <option>Low</option>
+    </select>
+
+    <button id="refreshRisk">↻ Recalculate</button>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>OBJECT A</th>
+          <th>OBJECT B</th>
+          <th>RISK CATEGORY</th>
+          <th>SCORE</th>
+          <th>ENCOUNTER (SIM)</th>
+          <th>CONFIDENCE</th>
+          <th>RESPONSE</th>
+        </tr>
+      </thead>
+      <tbody id="riskRows"></tbody>
+    </table>
+  </div>
+</div>
+
+</section>
+
+<!-- COORDINATION PAGE -->
+<section class="page" id="coordination">
+
+<div class="grid two">
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Multi-agent coordination</h2>
+      <span class="pill">DECISION ENGINE</span>
+    </div>
+
+    <p class="muted small">
+      Compares independent responses with a shared decision policy. Options are abstract labels with illustrative resource costs, not maneuver instructions.
+    </p>
+
+    <div class="detailgrid">
+
+      <div class="detail">
+        <small>Independent resource cost</small>
+        <b id="indCost">--</b>
+      </div>
+
+      <div class="detail">
+        <small>Coordinated resource cost</small>
+        <b class="green" id="coordCost">--</b>
+      </div>
+
+      <div class="detail">
+        <small>Conflicting decisions prevented</small>
+        <b id="conflicts">--</b>
+      </div>
+
+      <div class="detail">
+        <small>Coordination efficiency</small>
+        <b id="efficiency">--</b>
+      </div>
+
+    </div>
+
+    <button class="primary" id="coordinate" style="margin-top:16px">
+      Run coordination analysis
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Decision explanation</h2>
+    </div>
+    <div id="coordExplain" class="muted small">
+      Run an analysis to compare the independent and coordinated approaches.
+    </div>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="sectionhead">
+    <h2>Decision comparison</h2>
+  </div>
+  <div class="chartbox">
+    <canvas id="coordChart"></canvas>
+  </div>
+</div>
+
+</section>
+
+<!-- SENSOR PAGE -->
+<section class="page" id="sensors">
+
+<div class="grid two">
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Virtual radar stations</h2>
+      <span class="pill">SYNTHETIC NETWORK</span>
+    </div>
+    <div id="sensorList"></div>
+  </div>
+
+  <div class="card">
+    <div class="sectionhead">
+      <h2>Sensor availability</h2>
+    </div>
+    <div class="chartbox">
+      <canvas id="sensorChart"></canvas>
+    </div>
+    <p class="muted small">
+      Disabling a station reduces observation frequency and may lower tracking confidence.
+    </p>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="sectionhead">
+    <h2>Recent observations</h2>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>TIME</th>
+          <th>STATION</th>
+          <th>OBJECT</th>
+          <th>MEASUREMENT QUALITY</th>
+          <th>ESTIMATION UPDATE</th>
+        </tr>
+      </thead>
+      <tbody id="obsRows"></tbody>
+    </table>
+  </div>
+</div>
+
+</section>
+
+<!-- OBJECT EXPLORER PAGE -->
+<section class="page" id="objects">
+
+<div class="card">
+  <div class="sectionhead">
+    <h2>Object explorer</h2>
+    <span class="small muted" id="objectTotal"></span>
+  </div>
+
+  <div class="toolbar">
+    <input id="objectSearch" placeholder="Search object ID…">
+
+    <select id="typeFilter">
+      <option value="all">All object types</option>
+      <option value="satellite">Spacecraft</option>
+      <option value="debris">Debris</option>
+    </select>
+
+    <select id="confidenceFilter">
+      <option value="all">All confidence levels</option>
+      <option value="high">High (≥80%)</option>
+      <option value="medium">Medium (50–79%)</option>
+      <option value="low">Low (&lt;50%)</option>
+    </select>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>OBJECT ID</th>
+          <th>TYPE</th>
+          <th>EST. POSITION (KM)</th>
+          <th>EST. VELOCITY (KM/S)</th>
+          <th>CONFIDENCE</th>
+          <th>LAST UPDATE</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody id="objectRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px" id="objectDetail">
+  <div class="empty">
+    Select an object above to inspect its estimated state and history.
+  </div>
+</div>
+
+</section>
+
+<!-- ANALYTICS PAGE -->
+<section class="page" id="analytics">
+
+<div class="grid three">
+
+  <div class="card">
+    <div class="statlabel">COORDINATED DECISIONS</div>
+    <div class="statnum cyan" id="aCoord">0</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">RESOURCE CONSERVED</div>
+    <div class="statnum green" id="aSaved">0.0</div>
+    <div class="statfoot">Illustrative units</div>
+  </div>
+
+  <div class="card">
+    <div class="statlabel">OBSERVATIONS FUSED</div>
+    <div class="statnum" id="aObs">0</div>
+  </div>
+
+</div>
+
+<div class="grid two" style="margin-top:14px">
+
+  <div class="card">
+    <h2 class="small">Collision-risk history</h2>
+    <div class="chartbox">
+      <canvas id="analyticsRisk"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="small">Resource consumption</h2>
+    <div class="chartbox">
+      <canvas id="resourceChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="small">Tracking confidence</h2>
+    <div class="chartbox">
+      <canvas id="analyticsConfidence"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="small">Sensor availability</h2>
+    <div class="chartbox">
+      <canvas id="analyticsSensor"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="sectionhead">
+    <h2>Simulation report</h2>
+    <button class="primary" id="report">Generate downloadable report</button>
+  </div>
+  <div id="reportPreview" class="muted small">
+    Generate a report to summarize this simulation session.
+  </div>
+</div>
+
+</section>
+
+<!-- HOW IT WORKS PAGE -->
+<section class="page" id="learn">
+
+<div class="card">
+  <div class="sectionhead">
+    <h2>How the system works</h2>
+    <span class="pill">EDUCATIONAL GUIDE</span>
+  </div>
+
+  <p class="muted">
+    The platform demonstrates a simplified data pipeline using generated observations. It is designed to explain concepts, not predict real orbital events.
+  </p>
+
+  <div class="flow">
+    <span>Synthetic sensor data</span>
+    <i>→</i>
+    <span>Orbit estimation</span>
+    <i>→</i>
+    <span>State propagation</span>
+    <i>→</i>
+    <span>Risk assessment</span>
+    <i>→</i>
+    <span>Multi-agent coordination</span>
+    <i>→</i>
+    <span>Simulation results</span>
+  </div>
+
+  <div class="grid two">
+
+    <div class="detail">
+      <b>1. Orbital propagation</b>
+      <p class="muted small">
+        Each object has a simplified position and velocity state. The simulation advances position using velocity and a small circular-orbit approximation. This is not a high-fidelity force model.
+      </p>
+    </div>
+
+    <div class="detail">
+      <b>2. Sensor observation</b>
+      <p class="muted small">
+        Virtual radar stations periodically observe objects. Synthetic measurement noise is added, and stations may miss observations or become unavailable.
+      </p>
+    </div>
+
+    <div class="detail">
+      <b>3. Sensor fusion</b>
+      <p class="muted small">
+        A simplified Kalman-inspired weighted update combines a predicted state with a noisy measurement. Better measurement quality increases the observation weight and tracking confidence.
+      </p>
+    </div>
+
+    <div class="detail">
+      <b>4. Collision-risk assessment</b>
+      <p class="muted small">
+        The engine uses simulated separation and uncertainty to create a normalized risk score and Low, Moderate, High or Critical label. The score is not a certified collision probability.
+      </p>
+    </div>
+
+    <div class="detail">
+      <b>5. Multi-agent coordination</b>
+      <p class="muted small">
+        A shared decision policy avoids duplicate responses for related alerts. It compares abstract response choices and prefers lower combined resource cost while retaining a safety-priority rule.
+      </p>
+    </div>
+
+    <div class="detail">
+      <b>6. Resource optimization</b>
+      <p class="muted small">
+        Illustrative resource units are deducted for selected responses. Coordinated decisions can reduce duplicate simulated expenditure compared with independent decisions.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+</section>
+
+<div class="footer">
+  ORBITAL NETWORK · SYNTHETIC EDUCATIONAL SIMULATION · NOT FOR OPERATIONAL USE
+</div>
+
+</main>
+</div>
+
+<script type="module" src="script.js"></script>
+</body>
+</html>
